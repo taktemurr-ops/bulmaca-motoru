@@ -348,6 +348,10 @@ class LoopEdgeKind extends PuzzleKind {
 /// iki yönde birer hücre düz gider. clues: 1 beyaz, 2 siyah.
 class PearlKind extends PuzzleKind {
   const PearlKind();
+
+  /// Teklik kanıtı pahalı: bütçe üst üste aşılırsa yeni tohum (QA: açılış süresi).
+  @override
+  int get budgetOverrunLimit => 2;
   @override
   String get id => 'inci';
 

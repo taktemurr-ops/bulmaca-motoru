@@ -31,7 +31,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --reporter expanded ${{ github.ref == 'refs/heads/qa-bulmaca' && 'test/rules_logic_test.dart test/hint_state_test.dart' || '' }}
+      - run: flutter test --reporter expanded ${{ github.ref == 'refs/heads/qa-bulmaca' && 'test/uniqueness_test.dart --dart-define=QA_WIDE=true --dart-define=KINDS=inci' || '' }}
   shots:
     # Oyun testi ekran görüntüleri: yalnız elle çalıştırmada; görüntüler
     # pt5-shots dalına eklenir (yapıt indirme ajan ağında kapalı).

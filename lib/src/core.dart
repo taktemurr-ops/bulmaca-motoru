@@ -366,6 +366,10 @@ abstract class PuzzleKind {
   /// Benzersizlik aramasının bütçesi (genel çözücüde kural denetimi sayısı).
   int get solveBudget => 40000;
 
+  /// Teklik sayımı üst üste bu kadar kez bütçeyi aşarsa üretim bırakılır
+  /// (yeni tohum denenir). Pahalı döngü türlerinde uzun boşa aramayı keser.
+  int get budgetOverrunLimit => 1 << 30;
+
   /// Benzersizlikten sonra kaç verilenin kaldırılması denenecek.
   int reduceTries(int difficulty) => 0;
 
@@ -627,8 +631,11 @@ PLevel finishWithGivens(PuzzleKind k, PLevel lv, int difficulty, SeededRandom r,
   var cur = build();
   final maxGive = (order.length * k.maxGivenRatio(difficulty)).round();
   var given = 0;
+  var overruns = 0;
   for (var round = 0; round < 200; round++) {
     final c = k.countSolutions(cur, budget: budget);
+    overruns = c == null ? overruns + 1 : 0;
+    if (overruns >= k.budgetOverrunLimit) break;
     if (c == 1) {
       // Zor bölümlerde gereksiz verilenleri ayıkla.
       final tries = k.reduceTries(difficulty);

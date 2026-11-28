@@ -594,7 +594,13 @@ int? genericCount(PuzzleKind k, PLevel lv, {int limit = 2, int budget = 200000})
   return over ? null : count;
 }
 
-/// Benzersiz çözüm için verilen ekleyerek bölümü bitirir.
+/// [finishWithGivens] çözümün tek olduğunu sayarak kanıtladığı bölümler.
+/// Doğrulama bunu ister: kanıtlanamayan bölüm yeni tohumla yeniden üretilir.
+final Expando<bool> provenUnique = Expando<bool>('provenUnique');
+
+/// Benzersiz çözüm için verilen ekleyerek bölümü bitirir. Tekliği
+/// kanıtlanamazsa (çok çözüm ya da bütçe aşımı) dönen bölüm
+/// [provenUnique] ile işaretlenmez ve doğrulamadan geçmez.
 PLevel finishWithGivens(PuzzleKind k, PLevel lv, int difficulty, SeededRandom r, {int? budget0}) {
   final budget = budget0 ?? k.solveBudget;
   final layer = k.givenLayer;
@@ -636,7 +642,9 @@ PLevel finishWithGivens(PuzzleKind k, PLevel lv, int difficulty, SeededRandom r,
         final i = order.removeLast();
         g[i] = sol[i];
       }
-      return extra > 0 ? build() : cur;
+      final done = extra > 0 ? build() : cur;
+      provenUnique[done] = true;
+      return done;
     }
     if (c == 0) break; // olmamalı
     // Çok çözümlü: iki çözümün ayrıldığı bir yeri ver.
@@ -743,6 +751,9 @@ class PuzzleRules extends GameRules<PLevel> {
       puzzle.solBorders.isEmpty ? List.filled(puzzle.borderCount, 0) : List.of(puzzle.solBorders),
     );
     if (!k.ok(puzzle, sol, true)) return const Validation.fail('solution breaks rules');
+    // Tek çözüm şart: birden çok çözümlü bölümde ipucu/çözüm gösterimi
+    // oyuncunun doğru yoluyla çelişir (QA: Yajilin, İnci, Heyawake, Hitori…).
+    if (unique && provenUnique[puzzle] != true) return const Validation.fail('not proven unique');
     // Verilenler çözümle uyumlu olmalı.
     for (var i = 0; i < puzzle.givens.length; i++) {
       if (puzzle.givens[i] >= 0 && puzzle.solCells.isNotEmpty && puzzle.givens[i] != puzzle.solCells[i]) {

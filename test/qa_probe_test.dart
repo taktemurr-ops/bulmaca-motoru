@@ -21,13 +21,15 @@ void main() {
       ];
       var bad = 0;
       for (final (tag, spec) in specs) {
+        final sw = Stopwatch()..start();
         final gl = r.build(spec);
+        final ms = sw.elapsedMilliseconds;
         final p = gl.puzzle;
         final k = r.kindForSpec(gl.spec);
         final c = k.countSolutions(p, budget: 2000000);
         if (c != 1) bad++;
         // ignore: avoid_print
-        print('QAPROBE ${e.key} $tag d=${campaignDifficulty(gl.spec)} ${p.w}x${p.h} sols=$c ok=${gl.validation.ok}');
+        print('QAPROBE ${e.key} $tag d=${campaignDifficulty(gl.spec)} ${p.w}x${p.h} sols=$c ok=${gl.validation.ok} att=${gl.attempts} ms=$ms');
       }
       // ignore: avoid_print
       print('QASUM ${e.key} bad=$bad/${specs.length}');

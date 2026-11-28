@@ -125,8 +125,9 @@ class SudokuKind extends PuzzleKind {
     final flags = [
       sp.rules.contains(SRule.antiKnight) ? 1 : 0,
       sp.rules.contains(SRule.antiKing) ? 1 : 0,
-      sp.rules.contains(SRule.nonConsec) ? 1 : 0,
-      sp.rules.contains(SRule.kropki) || sp.rules.contains(SRule.consecutive) ? 1 : 0, // negatif nokta kuralı
+      // Ardışık yasağı; "Ardışık Nokta" çeşidinde işaretsiz çiftler için (iki kat serbest).
+      sp.rules.contains(SRule.nonConsec) || sp.rules.contains(SRule.consecutive) ? 1 : 0,
+      sp.rules.contains(SRule.kropki) ? 1 : 0, // negatif nokta kuralı (ardışık ve iki kat)
       sp.rules.contains(SRule.xv) ? 1 : 0, // negatif XV
     ];
     var lv = PLevel(
@@ -139,8 +140,21 @@ class SudokuKind extends PuzzleKind {
       givens: List.filled(n * n, -1),
       param: n,
     );
-    // Yapısal kurallarla rastgele tam çözüm.
-    final solver = _SudokuSolver(lv);
+    // Yapısal kurallarla rastgele tam çözüm. Nokta/XV kurallarının "işaretsiz
+    // çift" yasağı doldurmada kapalı olmalı: işaret henüz yokken açık kalırsa
+    // çözümde hiç ardışık/iki kat/X/V komşu oluşmaz ve tahtada tek nokta
+    // görünmez (QA: Nokta, Ardışık Nokta, XV çeşitleri boş çıkıyordu).
+    final fillLv = PLevel(
+      kind: id,
+      w: n,
+      h: n,
+      clues: const [],
+      regions: regions,
+      extra: [groups, const [], const [], const [], const [], const [], const [], const [], [flags[0], flags[1], sp.rules.contains(SRule.nonConsec) ? 1 : 0, 0, 0]],
+      givens: List.filled(n * n, -1),
+      param: n,
+    );
+    final solver = _SudokuSolver(fillLv);
     final sol = solver.randomFill(r, 60000);
     if (sol == null) return null;
     final extra = [for (final e in lv.extra) List.of(e)];

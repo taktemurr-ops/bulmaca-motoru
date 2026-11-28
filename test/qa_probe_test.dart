@@ -10,8 +10,10 @@ void main() {
     for (final v in kSudokuPack.keys) 'pack-$v': sudokuPackRules('oyun-sudoku-$v', v),
   };
   const lvls = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 30, 50, 75, 100, 200, 350, 500, 1000, 2500, 10000, 50000];
+  const only = String.fromEnvironment('KINDS');
   for (final e in rules.entries) {
     if (!e.value.unique) continue;
+    if (only.isNotEmpty && !only.split(',').contains(e.key)) continue;
     test('QA ${e.key}', () {
       final r = e.value;
       final planner = LevelPlanner(gameId: r.gameId, optionalMechanics: const []);

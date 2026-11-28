@@ -1,7 +1,7 @@
 name: CI - analyze and test
 on:
   push:
-    branches: [main]
+    branches: [main, qa-bulmaca]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -31,7 +31,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --reporter expanded
+      - run: flutter test --reporter expanded ${{ github.ref == 'refs/heads/qa-bulmaca' && 'test/qa_probe_test.dart' || '' }}
   shots:
     # Oyun testi ekran görüntüleri: yalnız elle çalıştırmada; görüntüler
     # pt5-shots dalına eklenir (yapıt indirme ajan ağında kapalı).

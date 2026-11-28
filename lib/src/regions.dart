@@ -92,30 +92,24 @@ abstract class BorderRegionKind extends PuzzleKind {
 
 /// Izgarayı bölgelere ayır: her bölge tam bir nokta içerir ve o nokta
 /// etrafında 180° döndürülünce kendisiyle çakışır. extra[0]: noktalar
-/// Mevcut kenarlara uyan bir çözümden ipucu (Galaksiler, Çit). Çizilmiş
-/// çizgiler sabit tutulup çözüm aranır; bulunursa ilk farklı kenar, yoksa
-/// saklı çözümde olmayan (hatalı) bir çizginin silinmesi önerilir.
+/// Galaksiler / Çit ipucu, oyuncunun mevcut çizgilerinden: önce saklı
+/// çözümde olmayan (hatalı) bir iç çizgiyi siler; çizgilerin hepsi doğruysa
+/// eksik ilk çizgiyi ekler. (Genel geri izleme bu türlerde kısmi durumda
+/// güvenilir değil; tam çözücü yerine bu kural kullanılır. Oyuncunun tahtası
+/// başka bir geçerli bölmeyle tamamsa zaten çözülmüş sayılır.)
 (int, int, int)? borderStateHint(PuzzleKind k, PLevel lv, PState s) {
+  if (lv.solBorders.isEmpty || k.solved(lv, s)) return null;
   final cur = [for (final v in s.borders) v == 1 ? 1 : 0];
   bool inner(int e) {
     final (a, b) = lv.edgeCells(e);
     return a >= 0 && b >= 0;
   }
 
-  final gb = [for (var e = 0; e < lv.borderCount; e++) cur[e] == 1 || !inner(e) ? 1 : -1];
-  final probe = lv.withGivens(List.filled(lv.n, -1), null, gb);
-  final c = k.countSolutions(probe, limit: 1, budget: k.solveBudget);
-  if (c == 1 && lastFoundSolutions.isNotEmpty) {
-    final sol = lastFoundSolutions.first.borders;
-    for (var e = 0; e < lv.borderCount; e++) {
-      if (inner(e) && sol[e] != cur[e]) return (2, e, sol[e]);
-    }
-    return null;
+  for (var e = 0; e < lv.borderCount; e++) {
+    if (inner(e) && cur[e] == 1 && lv.solBorders[e] != 1) return (2, e, 0);
   }
-  if (c == 0) {
-    for (var e = 0; e < lv.borderCount; e++) {
-      if (inner(e) && cur[e] == 1 && lv.solBorders.isNotEmpty && lv.solBorders[e] != 1) return (2, e, 0);
-    }
+  for (var e = 0; e < lv.borderCount; e++) {
+    if (inner(e) && cur[e] != 1 && lv.solBorders[e] == 1) return (2, e, 1);
   }
   return null;
 }

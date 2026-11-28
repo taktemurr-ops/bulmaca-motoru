@@ -816,7 +816,7 @@ void main() {
           }
           final player = PState(c, ll, bb);
           final n = k.normalized(lv, player);
-          final unknown = (k.cellInput == CellInput.digits || k.zeroUnknown) && k.solveCells && n.cells.contains(-1);
+          final unknown = (k.cellInput == CellInput.digits || k.zeroUnknown) && cellIdx.any((i) => n.cells[i] == -1);
           final expected = !unknown && e.value(lv, n.cells, n.links, [for (final v in bb) v == 1 ? 1 : 0]);
           final got = k.solved(lv, player);
           expect(got, expected, reason: '$id L${spec.levelId}: doğrulayıcı farkı motor=$got kural=$expected\nc=${c.join(',')}\nl=${ll.join(',')}\nb=${bb.join(',')}');

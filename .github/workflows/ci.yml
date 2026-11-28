@@ -1,7 +1,7 @@
 name: CI - analyze and test
 on:
   push:
-    branches: [main, qa-bulmaca]
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:

@@ -348,11 +348,6 @@ class LoopEdgeKind extends PuzzleKind {
 /// iki yönde birer hücre düz gider. clues: 1 beyaz, 2 siyah.
 class PearlKind extends PuzzleKind {
   const PearlKind();
-
-  /// Döngü türlerinde tekliği kanıtlamak daha çok arama ister; küçük bütçe
-  /// bütçe aşımıyla sık yeniden üretime (yavaş açılış) yol açıyordu.
-  @override
-  int get solveBudget => 150000;
   @override
   String get id => 'inci';
 
@@ -439,7 +434,7 @@ class PearlKind extends PuzzleKind {
         final (d, _) = degree(probe, links, i);
         if (d != 2) continue;
         for (final k in [2, 1]) {
-          if (pearlOk(probe, links, i, k) && r.chance(difficulty <= 3 ? 0.65 : 0.5)) {
+          if (pearlOk(probe, links, i, k) && r.chance(difficulty <= 3 ? 0.8 : 0.7)) {
             clues[i] = k;
             break;
           }
@@ -483,11 +478,6 @@ List<int> faceBoundaryLinks(PLevel lv, List<bool> reg) => _faceBoundaryLinks(lv,
 /// clues: -1 boş, 0..: ipucu (extra[0]: yön).
 class ArrowLoopKind extends PuzzleKind {
   const ArrowLoopKind();
-
-  /// Döngü türlerinde tekliği kanıtlamak daha çok arama ister; küçük bütçe
-  /// bütçe aşımıyla sık yeniden üretime (yavaş açılış) yol açıyordu.
-  @override
-  int get solveBudget => 150000;
   @override
   String get id => 'yajilin';
 

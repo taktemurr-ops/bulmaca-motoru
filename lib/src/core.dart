@@ -442,6 +442,17 @@ abstract class PuzzleKind {
   /// İpucu düğmesi çözümden değer gösterebilir mi.
   bool get hintable => true;
 
+  /// Oyuncunun MEVCUT durumundan ipucu: (katman 0 hücre / 1 bağ / 2 kenar,
+  /// dizin, değer; değer -1 ise hücreye dokunulur [onTap]). null: saklı
+  /// çözümle karşılaştıran varsayılan ipucu. Birden çok çözümü olan türler
+  /// (Galaksiler, Çit, Boru Döndürme, Işıkları Söndür, Çevir) bunu kullanır:
+  /// oyuncunun doğru ama saklı çözümden farklı yolu bozulmaz.
+  (int, int, int)? stateHint(PLevel lv, PState s) => null;
+
+  /// İpucu yalnız [stateHint]'ten (saklı çözüm oyuncu durumuyla aynı
+  /// anlamda değilse, ör. Işıkları Söndür'de basışlar ↔ ışıklar).
+  bool get onlyStateHint => false;
+
   /// Çözücü değişken sırası (null: hücreler, bağlar, kenarlar sırayla).
   List<(int, int)>? solveOrder(PLevel lv) => null;
 

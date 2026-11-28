@@ -92,9 +92,40 @@ abstract class BorderRegionKind extends PuzzleKind {
 
 /// Izgarayı bölgelere ayır: her bölge tam bir nokta içerir ve o nokta
 /// etrafında 180° döndürülünce kendisiyle çakışır. extra[0]: noktalar
+/// Mevcut kenarlara uyan bir çözümden ipucu (Galaksiler, Çit). Çizilmiş
+/// çizgiler sabit tutulup çözüm aranır; bulunursa ilk farklı kenar, yoksa
+/// saklı çözümde olmayan (hatalı) bir çizginin silinmesi önerilir.
+(int, int, int)? borderStateHint(PuzzleKind k, PLevel lv, PState s) {
+  final cur = [for (final v in s.borders) v == 1 ? 1 : 0];
+  bool inner(int e) {
+    final (a, b) = lv.edgeCells(e);
+    return a >= 0 && b >= 0;
+  }
+
+  final gb = [for (var e = 0; e < lv.borderCount; e++) cur[e] == 1 || !inner(e) ? 1 : -1];
+  final probe = lv.withGivens(List.filled(lv.n, -1), null, gb);
+  final c = k.countSolutions(probe, limit: 1, budget: k.solveBudget);
+  if (c == 1 && lastFoundSolutions.isNotEmpty) {
+    final sol = lastFoundSolutions.first.borders;
+    for (var e = 0; e < lv.borderCount; e++) {
+      if (inner(e) && sol[e] != cur[e]) return (2, e, sol[e]);
+    }
+    return null;
+  }
+  if (c == 0) {
+    for (var e = 0; e < lv.borderCount; e++) {
+      if (inner(e) && cur[e] == 1 && lv.solBorders.isNotEmpty && lv.solBorders[e] != 1) return (2, e, 0);
+    }
+  }
+  return null;
+}
+
 /// (çift katlı koordinat: 2x+1 hücre ortası).
 class GalaxyKind extends BorderRegionKind {
   const GalaxyKind();
+
+  @override
+  (int, int, int)? stateHint(PLevel lv, PState s) => borderStateHint(this, lv, s);
   @override
   String get id => 'galaksiler';
 
@@ -215,6 +246,9 @@ class GalaxyKind extends BorderRegionKind {
 /// çizgi olduğudur (dış kenarlar dahil).
 class FenceKind extends BorderRegionKind {
   const FenceKind();
+
+  @override
+  (int, int, int)? stateHint(PLevel lv, PState s) => borderStateHint(this, lv, s);
   @override
   String get id => 'cit';
 
@@ -606,6 +640,37 @@ class DominoPairKind extends PuzzleKind {
 /// extra[0]: başlangıç döndürmeleri.
 class PipeKind extends PuzzleKind {
   const PipeKind();
+
+  /// İpucu mevcut tahtadan: kolları komşularıyla tam eşleşen hücreler sabit
+  /// tutulup çözüm aranır; bulunursa bağlantısı farklı ilk hücre döndürülür.
+  /// Bulunamazsa saklı çözüme göre bağlantısı yanlış ilk hücre. Simetrik
+  /// parçalarda (düz boru 0/2 döndürme) doğru hücre yanlış gösterilmez.
+  @override
+  (int, int, int)? stateHint(PLevel lv, PState s) {
+    final c = s.cells;
+    bool fits(int i) {
+      final m = maskAt(lv, c, i);
+      for (var dir = 0; dir < 4; dir++) {
+        final x = i % lv.w, y = i ~/ lv.w;
+        final nb = switch (dir) { 0 => y > 0 ? i - lv.w : -1, 1 => x < lv.w - 1 ? i + 1 : -1, 2 => y < lv.h - 1 ? i + lv.w : -1, _ => x > 0 ? i - 1 : -1 };
+        final arm = m & (1 << dir) != 0;
+        final back = nb >= 0 && maskAt(lv, c, nb) & (1 << ((dir + 2) % 4)) != 0;
+        if (arm != back) return false;
+      }
+      return true;
+    }
+
+    final g = [for (var i = 0; i < lv.n; i++) fits(i) ? c[i] % 4 : -1];
+    List<int>? target;
+    final n = countSolutions(lv.withGivens(g), limit: 1, budget: solveBudget);
+    if (n == 1 && lastFoundSolutions.isNotEmpty) target = lastFoundSolutions.first.cells;
+    target ??= lv.solCells.isEmpty ? null : List.filled(lv.n, 0); // saklı çözüm: 0 döndürme
+    if (target == null) return null;
+    for (var i = 0; i < lv.n; i++) {
+      if (maskAt(lv, c, i) != maskAt(lv, target, i)) return (0, i, target[i] % 4);
+    }
+    return null;
+  }
   @override
   String get id => 'boru-dondurme';
 

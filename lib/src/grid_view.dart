@@ -519,6 +519,30 @@ class _PuzzleViewState extends State<PuzzleView> with SingleTickerProviderStateM
 
   Future<void> _hint() async {
     if (_ended || !kind.hintable) return;
+    final sh = kind.stateHint(lv, st);
+    if (sh != null) {
+      if (!await ctx.requestHint()) return;
+      if (!mounted) return;
+      _push();
+      _hints++;
+      setState(() {
+        final (layer, i, v) = sh;
+        if (layer == 0) {
+          if (v < 0) {
+            kind.onTap(lv, st, i);
+          } else {
+            st.cells[i] = v;
+          }
+        } else if (layer == 1) {
+          st.links[i] = v;
+        } else {
+          st.borders[i] = v;
+        }
+      });
+      _changed();
+      return;
+    }
+    if (kind.onlyStateHint) return;
     // Çözümden farklı ilk değer.
     int? layer, idx;
     if (kind.cellInput != CellInput.none && lv.solCells.isNotEmpty) {

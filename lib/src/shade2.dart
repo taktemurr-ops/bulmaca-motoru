@@ -1044,7 +1044,53 @@ class TogglesKind extends PuzzleKind {
   PState initial(PLevel lv) => togglesStart(lv);
 
   @override
-  bool get hintable => false;
+  bool get onlyStateHint => true;
+
+  /// İpucu mevcut ışıklardan: GF(2) üzerinde basış denklemleri çözülür,
+  /// basılması gereken ilk hücre gösterilir (oyuncu hangi yoldan gelirse
+  /// gelsin doğru).
+  @override
+  (int, int, int)? stateHint(PLevel lv, PState s) {
+    final n = lv.n;
+    // satır j: ışık j'yi etkileyen basışlar; sağ taraf mevcut ışık
+    final rows = [for (var j = 0; j < n; j++) List.filled(n + 1, 0)];
+    for (var i = 0; i < n; i++) {
+      for (final j in affected(lv, i)) {
+        rows[j][i] = 1;
+      }
+    }
+    for (var j = 0; j < n; j++) {
+      rows[j][n] = s.cells[j] == 1 ? 1 : 0;
+    }
+    final pivotCol = <int>[];
+    var r = 0;
+    for (var col = 0; col < n && r < n; col++) {
+      final p = [for (var q = r; q < n; q++) q].firstWhere((q) => rows[q][col] == 1, orElse: () => -1);
+      if (p < 0) continue;
+      final t = rows[p];
+      rows[p] = rows[r];
+      rows[r] = t;
+      for (var q = 0; q < n; q++) {
+        if (q != r && rows[q][col] == 1) {
+          for (var x = col; x <= n; x++) {
+            rows[q][x] ^= rows[r][x];
+          }
+        }
+      }
+      pivotCol.add(col);
+      r++;
+    }
+    for (var q = r; q < n; q++) {
+      if (rows[q][n] == 1) return null; // çözümsüz (olmamalı)
+    }
+    final press = List.filled(n, 0);
+    for (var q = 0; q < r; q++) {
+      press[pivotCol[q]] = rows[q][n];
+    }
+    final i = press.indexOf(1);
+    return i < 0 ? null : (0, i, -1);
+  }
+
 
   List<int> affected(PLevel lv, int i) {
     final x = i % lv.w, y = i ~/ lv.w;

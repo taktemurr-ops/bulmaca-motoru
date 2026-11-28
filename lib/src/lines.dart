@@ -434,7 +434,7 @@ class PearlKind extends PuzzleKind {
         final (d, _) = degree(probe, links, i);
         if (d != 2) continue;
         for (final k in [2, 1]) {
-          if (pearlOk(probe, links, i, k) && r.chance(difficulty <= 3 ? 0.8 : 0.7)) {
+          if (pearlOk(probe, links, i, k) && r.chance(difficulty <= 3 ? 0.65 : 0.5)) {
             clues[i] = k;
             break;
           }

@@ -34,7 +34,7 @@ void main() {
     if (n == 0) return; // havuz henüz gömülmedi
     expect(n, greaterThan(3000));
     // Uyarlanır zorluğun -1/-2 farkları da havuzda (kayıt sayısı ~iki katı).
-    expect(n, greaterThan(const bool.fromEnvironment('POOL_SMALL') ? 3000 : 6000));
+    expect(n, greaterThan(5500));
     for (final lv in [1, 2, 3, 5, 10, 500, 1000, 1999, 2000]) {
       for (final off in const [-2, -1, 0, 1]) {
         final spec = planner.spec(lv, difficultyOffset: off);

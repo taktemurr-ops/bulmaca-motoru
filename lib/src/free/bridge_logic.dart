@@ -184,7 +184,7 @@ class BPt {
   final int x, y;
   const BPt(this.x, this.y);
   @override
-  bool operator ==(Object o) => o is BPt && o.x == x && o.y == y;
+  bool operator ==(Object other) => other is BPt && other.x == x && other.y == y;
   @override
   int get hashCode => x * 1009 + y;
   @override

@@ -149,9 +149,14 @@ void main() {
         }
         final paint = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_FreePainter');
         final rect = tester.getRect(paint);
+        final game = ((tester.widget(paint) as CustomPaint).painter as dynamic).g as BridgeGame;
+        expect(game.sim.test().ok, isTrue, reason: 'ipuçlarından sonra köprü: ${game.sim.members.length} çubuk, not ${game.note}');
         await tester.tapAt(rect.topLeft + buttonAt(rect.size, 3));
-        for (var k = 0; k < 40; k++) {
-          await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        expect(game.res != null || game.won, isTrue, reason: 'sına düğmesi: not=${game.note} boyut=${game.size} rect=$rect');
+        // Canlandırma kare başına en çok 0,05 sn ilerler.
+        for (var k = 0; k < 120; k++) {
+          await tester.pump(const Duration(milliseconds: 50));
         }
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);

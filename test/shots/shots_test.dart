@@ -233,17 +233,25 @@ void _bridgeShots(List<int> levels) {
         await t.pump(const Duration(milliseconds: 100));
         await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_1yarim');
         await tapTest();
-        await t.pump(const Duration(milliseconds: 1500));
+        for (var k = 0; k < 20; k++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
         await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_2sinama_eksik');
-        await t.pump(const Duration(seconds: 4));
+        for (var k = 0; k < 80; k++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
         for (var k = 0; k < n + 5; k++) {
           await t.tap(hint);
           await t.pump(const Duration(milliseconds: 20));
         }
         await tapTest();
-        await t.pump(const Duration(milliseconds: 1600));
+        for (var k = 0; k < 36; k++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
         await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_3sinama');
-        await t.pump(const Duration(seconds: 3));
+        for (var k = 0; k < 60; k++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
         await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_4gecti');
         await t.pumpWidget(const SizedBox());
         await t.pump(const Duration(seconds: 2));

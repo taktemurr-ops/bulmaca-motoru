@@ -317,7 +317,7 @@ class ESolver {
         if (o.need < 0 || o.need >= room.items.length) return 'need';
         uses[o.need]++;
       }
-      if (KL.isCode(o.lock) && o.code.length < 3) return 'code';
+      if (KL.isCode(o.lock) && (o.code.length < 3 || o.code.every((v) => v == 0))) return 'code';
       for (final it in o.items) {
         if (it < 0 || it >= room.items.length) return 'item';
       }
@@ -409,7 +409,10 @@ class EscapeGen {
   List<int> _code(int lock) {
     final n = lock == KL.digits ? (d >= 6 ? 4 : 3) : (d >= 5 ? 4 : 3);
     final k = codeRange(lock);
-    return [for (var i = 0; i < n; i++) r.nextInt(k)];
+    final code = [for (var i = 0; i < n; i++) r.nextInt(k)];
+    // Çarklar 0'dan başlar: hepsi 0 olan şifre açık kilit gibi davranırdı.
+    if (code.every((v) => v == 0)) code[r.nextInt(n)] = 1 + r.nextInt(k - 1);
+    return code;
   }
 
   /// [it] eşyasını, [budget] kilit derinliğiyle bir kaba yerleştir.

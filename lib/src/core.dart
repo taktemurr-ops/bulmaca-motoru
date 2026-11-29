@@ -7,6 +7,8 @@ import 'package:studio_core/core/missions.dart';
 import 'package:studio_core/core/rng.dart';
 import 'package:studio_core/core/stats.dart';
 
+import 'pool.dart';
+
 /// Izgara bulmacası bölümü. Oyuncunun düzenlediği üç katman vardır:
 /// hücreler, komşu hücre merkezlerini birleştiren bağlar ve hücre
 /// kenarları. Her tür bu katmanlardan gerekenleri kullanır.
@@ -749,6 +751,14 @@ class PuzzleRules extends GameRules<PLevel> {
     final d = mapDifficulty(campaignDifficulty(spec));
     final k = kindFor(d);
     final r = SeededRandom(mixSeed([spec.seed, 7331]));
+    // Önceden üretilmiş havuz (İnci): aynı tohumun bölümü beklemeden açılır.
+    final pre = unique ? prebuiltEntry(gameId, k.id, spec.seed, d) : null;
+    if (pre == kPoolSkip) return k.make(d, r); // doğrulamadan geçmediği bilinen deneme
+    if (pre != null) {
+      final lv = decodePearl(pre);
+      provenUnique[lv] = true;
+      return lv;
+    }
     final lv = k.make(d, r);
     return unique ? finishWithGivens(k, lv, d, r) : lv;
   }

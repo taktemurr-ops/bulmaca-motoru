@@ -1,6 +1,6 @@
 // İnci havuzu üretici (yalnız CI "pool" işinde: --dart-define=POOL=true).
 // Kampanya 1..COUNT bölümleri için planlanan zorlukta ve uyarlanır zorluğun
-// +1 farkında, kabul edilen bölümü ve doğrulamadan geçmeyen deneme
+// -2, -1 ve +1 farklarında, kabul edilen bölümü ve doğrulamadan geçmeyen deneme
 // tohumlarını yazar. Çıktı: build/pool/inci_<SHARD>.txt
 import 'dart:io';
 
@@ -13,6 +13,8 @@ const _on = bool.fromEnvironment('POOL');
 const _shard = int.fromEnvironment('SHARD');
 const _shards = int.fromEnvironment('SHARDS', defaultValue: 1);
 const _count = int.fromEnvironment('COUNT', defaultValue: 2000);
+// Uyarlanır zorluk farkları (virgülle), ör. "-2,-1,0,1".
+const _offs = String.fromEnvironment('OFFSETS', defaultValue: '-2,-1,0,1');
 
 void main() {
   test('İnci havuzu üret', skip: !_on, timeout: const Timeout(Duration(minutes: 170)), () {
@@ -23,7 +25,7 @@ void main() {
     final seen = <String>{};
     final sw = Stopwatch()..start();
     for (var lv = 1 + _shard; lv <= _count; lv += _shards) {
-      for (final off in const [0, 1]) {
+      for (final off in [for (final x in _offs.split(',')) int.parse(x)]) {
         final spec = planner.spec(lv, difficultyOffset: off);
         final gl = rules.build(spec);
         if (gl.attempts >= 40) continue; // son çare: kolay bölüm, havuza girmez

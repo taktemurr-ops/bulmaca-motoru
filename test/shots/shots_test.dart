@@ -130,7 +130,8 @@ void main() {
   final ids = const String.fromEnvironment('IDS').isEmpty ? _seeds.keys.toList() : const String.fromEnvironment('IDS').split(',');
   final levels = const String.fromEnvironment('LV').isEmpty ? const [1, 5, 10] : [for (final s in const String.fromEnvironment('LV').split(',')) int.parse(s)];
   if (ids.contains('kopru-ustasi')) _bridgeShots(levels);
-  for (final id in ids.where((x) => x != 'kopru-ustasi')) {
+  if (ids.contains('kacis-odasi')) _escapeShots();
+  for (final id in ids.where((x) => x != 'kopru-ustasi' && x != 'kacis-odasi')) {
     testWidgets('shots $id', (t) async {
       await _fonts();
       for (final dev in const [('p', Size(393, 852)), ('t', Size(1280, 800))]) {
@@ -270,4 +271,60 @@ void _bridgeShots(List<int> levels) {
     }
     t.view.reset();
   }, timeout: const Timeout(Duration(minutes: 5)));
+}
+
+
+/// Kaçış Odası: açılış, yakın görünüm (şifre çarkı ya da içindekiler),
+/// envanterli oyun ortası ve kapı; telefon/tablet, Arapça ve Japonca.
+void _escapeShots() {
+  testWidgets('shots kacis-odasi', (t) async {
+    await _fonts();
+    const logic = EscapeLogic();
+    final rules = FreeRules(gameId: 'oyun-kacis-odasi', logic: logic);
+    final planner = LevelPlanner(gameId: rules.gameId, optionalMechanics: const []);
+    final paint = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_FreePainter');
+    final runs = <(String, Size, int, String)>[
+      ('p', const Size(393, 852), 1, 'tr'),
+      ('p', const Size(393, 852), 5, 'tr'),
+      ('p', const Size(393, 852), 10, 'tr'),
+      ('t', const Size(1280, 800), 10, 'tr'),
+      ('p', const Size(393, 852), 5, 'ar'),
+      ('p', const Size(393, 852), 5, 'ja'),
+    ];
+    for (final (dev, size, lv, lang) in runs) {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      final gl = rules.build(planner.spec(lv));
+      EscapeGame? g;
+      await t.pumpWidget(_host(FreeView(key: ValueKey('e$lv$dev$lang'), ctx: _ctx(gl, lang), create: (l) => g = EscapeGame(l)), const Color(0xFF4E3B5C), lang));
+      await t.pump(const Duration(milliseconds: 200));
+      final tag = 'kacis-odasi_${lang}_L${lv}_$dev';
+      await _snap(t, '${tag}_0acilis');
+      var taps = 0, shotFocus = false, shotMid = false;
+      while (!g!.won && taps < 500) {
+        final p = g!.autoTap();
+        if (p == null) {
+          await t.pump(const Duration(milliseconds: 50));
+          if (g!.busy) continue;
+          break;
+        }
+        await t.tapAt(t.getTopLeft(paint) + p);
+        await t.pump(const Duration(milliseconds: 40));
+        taps++;
+        if (!shotFocus && g!.focus >= 0 && taps > 2) {
+          shotFocus = true;
+          await _snap(t, '${tag}_1yakin');
+        }
+        if (!shotMid && g!.inv.length >= 2 && g!.focus < 0) {
+          shotMid = true;
+          await _snap(t, '${tag}_2envanter');
+        }
+      }
+      await t.pump(const Duration(milliseconds: 400));
+      await _snap(t, '${tag}_3kapi');
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    }
+    t.view.reset();
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }

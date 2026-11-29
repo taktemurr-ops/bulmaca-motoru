@@ -66,8 +66,12 @@ class EscapeGame extends FreeGame {
   @override
   bool get hintChanges => false;
 
+  /// Üst satırda kısa ileti; uzun anlatım sahnenin altında yazılır.
   @override
-  String status(String lang) => ekT(lang, msg);
+  String status(String lang) {
+    final t = ekT(lang, msg);
+    return t.length <= 30 ? t : '';
+  }
 
   @override
   Map<String, Object?> save() => {
@@ -114,15 +118,23 @@ class EscapeGame extends FreeGame {
   Rect _scene = Rect.zero;
   double _u = 1;
 
+  /// İleti satırı için sahnenin altında bırakılan yükseklik.
+  static const double _msgH = 46;
+
+  /// Dikey esneme: uzun telefon ekranında oda boşluk bırakmadan uzar
+  /// (nesne boyutları değişmez, yalnız aralıklar).
+  double _fy = 1;
+
   void _layout() {
-    final h = math.max(120.0, size.height - _invH - 8);
+    final h = math.max(120.0, size.height - _invH - _msgH - 8);
     final w = size.width;
     _u = math.min(w / 100, h / 80);
-    final sw = 100 * _u, sh = 80 * _u;
+    _fy = (h / _u / 80).clamp(1.0, 1.45);
+    final sw = 100 * _u, sh = 80 * _u * _fy;
     _scene = Rect.fromLTWH((w - sw) / 2, (h - sh) / 2 + 4, sw, sh);
   }
 
-  Offset _p(double x, double y) => _scene.topLeft + Offset(x * _u, y * _u);
+  Offset _p(double x, double y) => _scene.topLeft + Offset(x * _u, y * _u * _fy);
 
   /// Yuva merkezi ve boyutu (mantıksal birim).
   static (double, double, double, double) slotBox(int slot) => switch (slot) {
@@ -135,9 +147,22 @@ class EscapeGame extends FreeGame {
         _ => (50, 45, 22, 46),
       };
 
+  /// Sahnedeki merkez: duvar nesneleri esner, mobilya ve kapı zemine oturur.
+  Offset _slotCenter(int slot) {
+    final (x, y, _, h) = slotBox(slot);
+    final floor = 60 * _fy;
+    final ly = switch (slot) {
+      0 || 1 => y * _fy,
+      2 || 3 => floor - (60 - y),
+      4 || 5 => y * _fy,
+      _ => floor - h / 2 - 0.5,
+    };
+    return _scene.topLeft + Offset(x * _u, ly * _u);
+  }
+
   Rect _objRect(EObj o) {
-    final (x, y, w, h) = slotBox(o.slot);
-    return Rect.fromCenter(center: _p(x, y), width: w * _u, height: h * _u);
+    final (_, _, w, h) = slotBox(o.slot);
+    return Rect.fromCenter(center: _slotCenter(o.slot), width: w * _u, height: h * _u);
   }
 
   /// Bu duvarda görünen nesneler (örtülü olanlar örtü kalkana dek gizli).
@@ -162,8 +187,9 @@ class EscapeGame extends FreeGame {
 
   Rect get _close => Rect.fromLTWH(_card.right - 44, _card.top + 4, 40, 40);
 
-  Rect get _leftArrow => Rect.fromCenter(center: Offset(_scene.left + 18, _p(0, 34.5).dy), width: 32, height: 48);
-  Rect get _rightArrow => Rect.fromCenter(center: Offset(_scene.right - 18, _p(0, 34.5).dy), width: 32, height: 48);
+  double get _arrowY => (_slotCenter(0).dy + 10 * _u + _slotCenter(2).dy - 12 * _u) / 2;
+  Rect get _leftArrow => Rect.fromCenter(center: Offset(_scene.left + 18, _arrowY), width: 32, height: 48);
+  Rect get _rightArrow => Rect.fromCenter(center: Offset(_scene.right - 18, _arrowY), width: 32, height: 48);
 
   // ------------------------------------------------------------ girdi
 
@@ -295,7 +321,7 @@ class EscapeGame extends FreeGame {
       used.add(sel);
       sel = -1;
       _openObj(i);
-      focus = i;
+      if (i != room.door) focus = i;
       return;
     }
     _shake = 0.4;
@@ -505,6 +531,10 @@ class EscapeGame extends FreeGame {
         c.drawCircle(Offset(_scene.center.dx + (w - (room.walls - 1) / 2) * 14, _scene.top + 8), w == wall ? 4.5 : 3,
             Paint()..color = w == wall ? const Color(0xFFF4E3B5) : const Color(0x88F4E3B5));
       }
+    }
+    if (focus < 0 && inspect < 0) {
+      freeText(c, ekT(pal.lang, msg), Offset(size.width / 2, _scene.bottom + _msgH / 2 + 2), 14, const Color(0xFFF4E3B5),
+          bold: true, maxWidth: size.width - 24);
     }
     if (focus >= 0) _paintFocus(c, pal, t);
     if (inspect >= 0) _paintInspect(c, pal);

@@ -603,10 +603,12 @@ class EscapeGame extends FreeGame {
 
   List<Rect> _contentCells(int n) {
     final c = _card;
-    const cw = 64.0;
-    final total = n * cw + (n - 1) * 12;
+    // Çok eşya olursa hücreler küçülür; hepsi kartın içinde kalır.
+    final gap = n > 4 ? 6.0 : 12.0;
+    final cw = math.min(64.0, (c.width - 24 - (n - 1) * gap) / math.max(1, n));
+    final total = n * cw + (n - 1) * gap;
     final x0 = c.center.dx - total / 2;
-    return [for (var k = 0; k < n; k++) Rect.fromLTWH(x0 + k * (cw + 12), c.bottom - cw - 22, cw, cw)];
+    return [for (var k = 0; k < n; k++) Rect.fromLTWH(x0 + k * (cw + gap), c.bottom - cw - 22, cw, cw)];
   }
 
   void _paintCard(Canvas c) {

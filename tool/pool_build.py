@@ -19,7 +19,8 @@ body = ''.join(f'{s}:{d}:{c};' for (s, d), c in items)
 lines = [body[i:i + 100] for i in range(0, len(body), 100)]
 out = pathlib.Path(__file__).resolve().parent.parent / 'lib/src/data/pearl_pool.dart'
 with out.open('w') as w:
-    w.write('// Önceden üretilmiş İnci bölümleri (oyun-inci, kampanya 1–2000). Bu dosya\n')
+    w.write('// Önceden üretilmiş İnci bölümleri (oyun-inci, kampanya 1–2000; uyarlanır\n')
+    w.write('// zorluğun -2..+1 farkları). Bu dosya\n')
     w.write('// tool/pool_build.py ile CI "pool" işinin çıktısından üretilir; elle\n')
     w.write('// düzenlemeyin. Satır: "tohum:zorluk:kod;" (kod "x": doğrulamadan geçmeyen\n')
     w.write('// deneme tohumu).\n')

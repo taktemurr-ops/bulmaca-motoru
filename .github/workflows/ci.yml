@@ -17,6 +17,10 @@ on:
         description: "İnci havuzunu üret (true)"
         required: false
         default: ""
+      offsets:
+        description: "Havuz zorluk farkları"
+        required: false
+        default: "-2,-1,0,1"
 permissions:
   contents: read
 concurrency:
@@ -86,7 +90,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test test/pool_gen_test.dart --reporter expanded --dart-define=POOL=true --dart-define=SHARD=${{ matrix.shard }} --dart-define=SHARDS=8 --dart-define=COUNT=2000
+      - run: flutter test test/pool_gen_test.dart --reporter expanded --dart-define=POOL=true --dart-define=SHARD=${{ matrix.shard }} --dart-define=SHARDS=8 --dart-define=COUNT=2000 --dart-define=OFFSETS=${{ github.event.inputs.offsets }}
       - name: Parçayı dala ekle
         run: |
           set -e

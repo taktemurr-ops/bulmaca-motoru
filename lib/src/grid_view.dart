@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:studio_core/app/game_api.dart';
 import 'package:studio_core/app/services/audio.dart';
 import 'package:studio_core/core/game_rules.dart';
+import 'package:studio_core/experience/replay.dart';
+import 'package:studio_core/experience/xp_texts.dart';
 
 import 'board_style.dart';
 import 'core.dart';
@@ -94,7 +96,87 @@ class _PuzzleViewState extends State<PuzzleView> with SingleTickerProviderStateM
     if (_undo.length > 400) _undo.removeAt(0);
   }
 
+  // ---- Tekrar ve koç: her hücre/çizgi değişikliği çözümle karşılaştırılır --------
+  static const _markSym = {Mark.fill: '■', Mark.dot: '·', Mark.cross: '×', Mark.star: '★', Mark.circle: '○', Mark.disc: '●'};
+
+  /// Ekran okuyucu: "Satır 3, sütun 5: 7".
+  String _cellName(int i) {
+    final l = kind.look(lv, st, i);
+    final v = l.text.isNotEmpty ? l.text : (_markSym[l.mark] ?? (l.mark == Mark.none ? '' : l.mark.name));
+    return ctx.extras.labels.cell(i ~/ lv.w, i % lv.w, v);
+  }
+
+  String _valName(int v) => v <= 0 ? xpTx('v_empty', ctx.lang) : (kind.cellInput == CellInput.digits ? '$v' : (v == 1 ? '■' : '$v'));
+
+  /// Son düzenlemeyi (geri al yığınındaki önceki durumla farkı) kaydeder.
+  /// Çözüme uyan hamle "en iyi"; uymayan, doğrusunu gösteren bir hata.
+  void _recordDiff() {
+    if (_undo.isEmpty) return;
+    final prev = PState.restore(_undo.last.split('#').first, lv);
+    if (prev == null) return;
+    final rec = ctx.extras.recorder;
+    rec.scale = 2;
+    for (var i = 0; i < st.cells.length; i++) {
+      if (st.cells[i] == prev.cells[i]) continue;
+      double? played, best;
+      String? bestLabel;
+      if (lv.solCells.length == st.cells.length && kind.solveCells) {
+        final want = lv.solCells[i];
+        final now = kind.norm(st.cells[i]);
+        final ok = now == want || (now < 0 && kind.cellInput == CellInput.digits);
+        played = ok ? 1 : 0;
+        best = 1;
+        if (!ok) bestLabel = ctx.extras.labels.cell(i ~/ lv.w, i % lv.w, _valName(want));
+      }
+      rec.record(MoveRecord(
+          seat: 0, move: 'c$i=${st.cells[i]}', label: _cellName(i), played: played, best: best, bestLabel: bestLabel));
+    }
+    for (var l = 0; l < st.links.length; l++) {
+      if (st.links[l] == prev.links[l]) continue;
+      double? played, best;
+      if (lv.solLinks.length == st.links.length) {
+        final on = kind.linkStates == 2 ? (st.links[l] == 1 ? 1 : 0) : st.links[l] % 3;
+        final want = kind.linkStates == 2 ? (lv.solLinks[l] == 1 ? 1 : 0) : lv.solLinks[l];
+        played = on == want ? 1 : 0;
+        best = 1;
+      }
+      final (a, b) = lv.linkCells(l);
+      rec.record(MoveRecord(
+          seat: 0,
+          move: 'l$l=${st.links[l]}',
+          label: '${ctx.extras.labels.cell(a ~/ lv.w, a % lv.w, '')} – ${ctx.extras.labels.cell(b ~/ lv.w, b % lv.w, '')}',
+          played: played,
+          best: best));
+    }
+    for (var e = 0; e < st.borders.length; e++) {
+      if (st.borders[e] == prev.borders[e]) continue;
+      double? played, best;
+      if (lv.solBorders.length == st.borders.length) {
+        played = (st.borders[e] == 1) == (lv.solBorders[e] == 1) ? 1 : 0;
+        best = 1;
+      }
+      rec.record(MoveRecord(seat: 0, move: 'b$e=${st.borders[e]}', label: '#${e + 1}', played: played, best: best));
+    }
+  }
+
+  /// Ekran okuyucu katmanı: her hücre adıyla bir düğme; dokununca hücreye
+  /// dokunulmuş gibi (rakam türünde seçer, diğerlerinde döngüler).
+  Widget _a11yCells() => Stack(children: [
+        for (var i = 0; i < lv.n; i++)
+          Positioned.fromRect(
+            rect: _cell(i),
+            child: Semantics(
+              button: !_locked(i),
+              selected: _sel == i,
+              label: _cellName(i),
+              onTap: () => _tapAt(_cell(i).center),
+              child: const SizedBox.expand(),
+            ),
+          ),
+      ]);
+
   void _changed() {
+    _recordDiff();
     _moves++;
     _persist();
     if (kind.failed(lv, st)) {
@@ -705,7 +787,9 @@ class _PuzzleViewState extends State<PuzzleView> with SingleTickerProviderStateM
             onPanStart: (d) => _panStart(d.localPosition),
             onPanUpdate: (d) => _panUpdate(d.localPosition),
             onPanEnd: (_) => _panEnd(),
-            child: CustomPaint(
+            child: Stack(children: [
+              ExcludeSemantics(
+                  child: CustomPaint(
               size: Size(box.maxWidth, box.maxHeight),
               painter: _GridPainter(
                 lv: lv,
@@ -726,7 +810,9 @@ class _PuzzleViewState extends State<PuzzleView> with SingleTickerProviderStateM
                 colorBlind: ctx.colorBlind,
                 lang: lang,
               ),
-            ),
+            )),
+              Positioned.fill(child: _a11yCells()),
+            ]),
           );
   }
 

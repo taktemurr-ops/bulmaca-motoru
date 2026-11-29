@@ -23,7 +23,6 @@ with out.open('w') as w:
     w.write('// tool/pool_build.py ile CI "pool" işinin çıktısından üretilir; elle\n')
     w.write('// düzenlemeyin. Satır: "tohum:zorluk:kod;" (kod "x": doğrulamadan geçmeyen\n')
     w.write('// deneme tohumu).\n')
-    w.write('// ignore_for_file: prefer_adjacent_string_concatenation\n')
     w.write('const String kPearlPoolData =\n')
     for i, l in enumerate(lines):
         w.write(f"    '{l}'" + (';\n' if i == len(lines) - 1 else '\n'))

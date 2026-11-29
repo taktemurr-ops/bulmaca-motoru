@@ -34,7 +34,7 @@ jobs:
       - run: flutter test --reporter expanded 
   shots:
     # Oyun testi ekran görüntüleri: yalnız elle çalıştırmada; görüntüler
-    # pt5-shots dalına eklenir (yapıt indirme ajan ağında kapalı).
+    # pt5-shots dalına eklenir (görüntüler yapıt indirmeden incelenebilsin diye).
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40

@@ -533,8 +533,15 @@ class EscapeGame extends FreeGame {
       }
     }
     if (focus < 0 && inspect < 0) {
-      freeText(c, ekT(pal.lang, msg), Offset(size.width / 2, _scene.bottom + _msgH / 2 + 2), 14, const Color(0xFFF4E3B5),
-          bold: true, maxWidth: size.width - 24);
+      final rtl = const {'ar', 'fa', 'he', 'ur'}.contains(pal.lang);
+      final tp = TextPainter(
+        text: TextSpan(text: ekT(pal.lang, msg), style: const TextStyle(fontSize: 14, color: Color(0xFFF4E3B5), fontWeight: FontWeight.w800, height: 1.15)),
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        ellipsis: '…',
+      )..layout(maxWidth: size.width - 24);
+      tp.paint(c, Offset((size.width - tp.width) / 2, _scene.bottom + (_msgH - tp.height) / 2 + 2));
     }
     if (focus >= 0) _paintFocus(c, pal, t);
     if (inspect >= 0) _paintInspect(c, pal);

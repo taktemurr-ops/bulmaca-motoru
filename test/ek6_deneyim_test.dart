@@ -51,7 +51,7 @@ void main() {
       await t.pumpWidget(_host(PuzzleView(ctx: _ctx(gl, PlayExtras(lang: lang, recorder: rec)), rules: rules)));
       await t.pump(const Duration(milliseconds: 300));
       final cells = _sem(re);
-      final lv = gl.puzzle as PLevel;
+      final lv = gl.puzzle;
       expect(cells, findsNWidgets(lv.n));
       // Kilitli olmayan ilk hücreye ekran okuyucuyla dokun.
       final open = [

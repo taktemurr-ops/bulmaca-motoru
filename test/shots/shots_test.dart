@@ -129,7 +129,8 @@ void main() {
   if (!_on) return;
   final ids = const String.fromEnvironment('IDS').isEmpty ? _seeds.keys.toList() : const String.fromEnvironment('IDS').split(',');
   final levels = const String.fromEnvironment('LV').isEmpty ? const [1, 5, 10] : [for (final s in const String.fromEnvironment('LV').split(',')) int.parse(s)];
-  for (final id in ids) {
+  if (ids.contains('kopru-ustasi')) _bridgeShots(levels);
+  for (final id in ids.where((x) => x != 'kopru-ustasi')) {
     testWidgets('shots $id', (t) async {
       await _fonts();
       for (final dev in const [('p', Size(393, 852)), ('t', Size(1280, 800))]) {
@@ -196,4 +197,69 @@ void main() {
       t.view.reset();
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
+}
+
+
+/// Köprü Ustası: açılış, yarım kurulmuş köprü, sınama (gerilme renkleri),
+/// yıkılma ve geçiş; telefon/tablet, Arapça ve Japonca.
+void _bridgeShots(List<int> levels) {
+  testWidgets('shots kopru-ustasi', (t) async {
+    await _fonts();
+    const logic = BridgeLogic();
+    final rules = FreeRules(gameId: 'oyun-kopru-ustasi', logic: logic);
+    final planner = LevelPlanner(gameId: rules.gameId, optionalMechanics: const []);
+    final paint = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_FreePainter');
+    Future<void> tapTest() async {
+      final r = t.getRect(paint);
+      final bw = (r.width - 50) / 4 < 110 ? (r.width - 50) / 4 : 110.0;
+      final x0 = (r.width - (bw * 4 + 30)) / 2;
+      await t.tapAt(r.topLeft + Offset(x0 + 3 * (bw + 10) + bw / 2, r.height - 32));
+    }
+
+    for (final dev in const [('p', Size(393, 852)), ('t', Size(1280, 800))]) {
+      t.view.physicalSize = dev.$2;
+      t.view.devicePixelRatio = 1;
+      for (final lv in dev.$1 == 't' ? [levels.last] : levels) {
+        final gl = rules.build(planner.spec(lv));
+        final hint = find.byIcon(Icons.lightbulb_outline);
+        final n = (gl.puzzle.data['ref'] as List).length;
+        await t.pumpWidget(_host(FreeView(key: ValueKey('b$lv${dev.$1}'), ctx: _ctx(gl), create: BridgeGame.new), const Color(0xFF3F7FB0)));
+        await t.pump(const Duration(milliseconds: 200));
+        await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_0acilis');
+        for (var k = 0; k < n ~/ 2; k++) {
+          await t.tap(hint);
+          await t.pump(const Duration(milliseconds: 20));
+        }
+        await t.pump(const Duration(milliseconds: 100));
+        await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_1yarim');
+        await tapTest();
+        await t.pump(const Duration(milliseconds: 1500));
+        await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_2sinama_eksik');
+        await t.pump(const Duration(seconds: 4));
+        for (var k = 0; k < n + 5; k++) {
+          await t.tap(hint);
+          await t.pump(const Duration(milliseconds: 20));
+        }
+        await tapTest();
+        await t.pump(const Duration(milliseconds: 1600));
+        await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_3sinama');
+        await t.pump(const Duration(seconds: 3));
+        await _snap(t, 'kopru-ustasi_L${lv}_${dev.$1}_4gecti');
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 2));
+      }
+    }
+    t.view.physicalSize = const Size(393, 852);
+    for (final lang in const ['ar', 'ja']) {
+      final gl = rules.build(planner.spec(5));
+      await t.pumpWidget(_host(FreeView(key: ValueKey('b$lang'), ctx: _ctx(gl, lang), create: BridgeGame.new), const Color(0xFF3F7FB0), lang));
+      await t.pump(const Duration(milliseconds: 200));
+      await tapTest();
+      await t.pump(const Duration(milliseconds: 300));
+      await _snap(t, 'kopru-ustasi_L5_p_dil_$lang');
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    }
+    t.view.reset();
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

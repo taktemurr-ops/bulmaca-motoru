@@ -235,7 +235,7 @@ class EMove {
   bool get isCombine => a >= 0;
 }
 
-Set<int> _bits(int m) => {for (var i = 0; i < 62; i++) if (m & (1 << i) != 0) i};
+Set<int> _bits(int m) => {for (var i = 0; i < 31; i++) if (m & (1 << i) != 0) i};
 
 /// Kaçış odasının çözücüsü.
 ///

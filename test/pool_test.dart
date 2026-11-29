@@ -22,7 +22,7 @@ void main() {
       expect(back.givens, p.givens);
       expect(encodePearl(back), encodePearl(p));
       // Çözülen bölüm havuz bölümü gibi doğrulanır (tek çözüm sayımı).
-      expect(const PearlKind().countSolutions(back), 1, reason: 'bölüm $lv');
+      expect(const PearlKind().countSolutions(back, budget: const PearlKind().solveBudget), 1, reason: 'bölüm $lv');
     }
     usePrebuiltPools = true;
   });

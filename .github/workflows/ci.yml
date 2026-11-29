@@ -13,6 +13,10 @@ on:
         description: "Bölümler (virgülle)"
         required: false
         default: ""
+      pool:
+        description: "İnci havuzunu üret (true)"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -35,7 +39,7 @@ jobs:
   shots:
     # Oyun testi ekran görüntüleri: yalnız elle çalıştırmada; görüntüler
     # pt5-shots dalına eklenir (yapıt indirme ajan ağında kapalı).
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.pool != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -61,3 +65,38 @@ jobs:
           if git fetch -q origin pt5-shots; then git checkout -q -B pt5-shots origin/pt5-shots; else git checkout -q --orphan pt5-shots; git rm -rqf . ; fi
           rm -rf run && mkdir -p "runs/${GITHUB_RUN_ID}" && cp /tmp/out/* "runs/${GITHUB_RUN_ID}/"
           git add runs && git commit -qm "shots ${GITHUB_RUN_ID}" && git push -q origin pt5-shots
+
+  pool:
+    # İnci havuzu: 1–2000. kampanya bölümleri 8 parçada üretilir; parçalar
+    # inci-pool dalına eklenir, tool/pool_build.py ile pakete yazılır.
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.pool == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.9"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/pool_gen_test.dart --reporter expanded --dart-define=POOL=true --dart-define=SHARD=${{ matrix.shard }} --dart-define=SHARDS=8 --dart-define=COUNT=2000
+      - name: Parçayı dala ekle
+        run: |
+          set -e
+          cp build/pool/inci_${{ matrix.shard }}.txt /tmp/part.txt
+          git config user.name "pool-bot"; git config user.email "pool-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5 6 7 8; do
+            if git fetch -q origin inci-pool; then git checkout -q -B inci-pool origin/inci-pool; else git checkout -q --orphan inci-pool; git rm -rqf . ; fi
+            mkdir -p "runs/${GITHUB_RUN_ID}" && cp /tmp/part.txt "runs/${GITHUB_RUN_ID}/inci_${{ matrix.shard }}.txt"
+            git add runs && git commit -qm "inci ${GITHUB_RUN_ID} ${{ matrix.shard }}"
+            if git push -q origin inci-pool; then exit 0; fi
+            sleep $((RANDOM % 20 + 5))
+          done
+          exit 1

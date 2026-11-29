@@ -4,6 +4,7 @@ library;
 export 'src/catalog.dart';
 export 'src/core.dart';
 export 'src/digits.dart';
+export 'src/pool.dart';
 export 'src/free/domino_game.dart';
 export 'src/free/domino_logic.dart';
 export 'src/free/free_core.dart';

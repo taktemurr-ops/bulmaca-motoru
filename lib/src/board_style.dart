@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:studio_core/app/game_skin.dart';
 
 /// Tahta dokusu: her oyunun kendine özgü kâğıdı/zemini.
 enum BoardTexture { plain, graph, wood, parchment, stone, waves, grass, stars, kraft, linen, dots, rays, asphalt, cork, blueprint, tiles }
@@ -269,7 +270,17 @@ class BoardStyle {
     // Vurgu: tohum rengi kâğıt üstünde okunacak kadar koyu ve doygun olsun.
     final hsl = HSLColor.fromColor(seed);
     final accent = hsl.withLightness(hsl.lightness.clamp(0.30, 0.44)).withSaturation(math.max(0.45, hsl.saturation)).toColor();
-    return base.withAccent(accent);
+    return base.withAccent(accent).skinned(GameSkin.current);
+  }
+
+  /// Merkez teması ve turnuva kozmetikleri (yalnız görünüm): tahta çerçevesi
+  /// merkezin çerçeve rengine yaklaşır, "Altın masa" kozmetiğinde altın olur.
+  /// Kâğıt, mürekkep, doku ve vurgu oyunun kendi kimliğidir (okunurluk).
+  BoardStyle skinned(GameSkin? s) {
+    if (s == null) return this;
+    final f = s.goldTable ? s.frame.last : Color.lerp(frameColor, s.frame.last, 0.5)!;
+    return BoardStyle(
+        texture: texture, frame: frame, paper: paper, paper2: paper2, ink: ink, frameColor: f, pattern: pattern, accent: accent);
   }
 
   static int _hash(String s) {
